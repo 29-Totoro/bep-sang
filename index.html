@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bếp Sáng | Thực đơn</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><h1>Bếp Sáng</h1><p>Đồ ăn sáng nóng hổi, chọn món và đặt tại bàn</p></header>
+<main><div id="menu">Đang tải thực đơn…</div></main>
+<footer id="cart" hidden>
+  <input id="table" placeholder="Số bàn hoặc tên của bạn">
+  <input id="note" placeholder="Ghi chú: ít cay, không hành…">
+  <button id="send"></button>
+</footer>
+<script src="/common.js"></script>
+<script>
+let menu = [], cart = {};
+$('#table').value = new URLSearchParams(location.search).get('ban') || '';
+
+function card(m) {
+  const step = d => { cart[m.id] = Math.max(0, Math.min(50, (cart[m.id] || 0) + d)); draw(); };
+  const ctl = m.soldOut ? el('em', { textContent: 'Hết món' }) : el('div', { className: 'qty' },
+    ...(cart[m.id] ? [btn('−', () => step(-1)), el('b', { textContent: cart[m.id] })] : []),
+    btn('+', () => step(1)));
+  return el('article', {}, thumb(m), el('div', { className: 'info' },
+    el('h3', { textContent: m.name }), el('span', { textContent: vnd(m.price) })), ctl);
+}
+
+function draw() {
+  $('#menu').replaceChildren(...(menu.length ? menu.map(card) : [el('p', { textContent: 'Quán chưa thêm món nào.' })]));
+  const picked = menu.filter(m => cart[m.id] && !m.soldOut);
+  $('#cart').hidden = !picked.length;
+  $('#send').textContent = 'Đặt món ' + vnd(picked.reduce((s, m) => s + m.price * cart[m.id], 0));
+}
+
+$('#send').onclick = async () => {
+  if (!$('#table').value.trim()) return $('#table').focus();
+  $('#send').disabled = true;
+  try {
+    const items = Object.entries(cart).map(([id, qty]) => ({ id, qty }));
+    const o = await api('/api/order', { method: 'POST', body: { table: $('#table').value, note: $('#note').value, items } });
+    cart = {}; $('#note').value = ''; draw();
+    alert(`Đã đặt món, tổng ${vnd(o.total)}. Cảm ơn bạn!`);
+  } catch (e) { alert(e.message); }
+  $('#send').disabled = false;
+};
+
+api('/api/menu').then(d => { menu = d; draw(); }).catch(e => $('#menu').textContent = e.message);
+</script>
+</body></html>

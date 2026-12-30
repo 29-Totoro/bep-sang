@@ -1,0 +1,28 @@
+:root { --green:#0f5c4d; --yolk:#ffc629; --chili:#c92f25; --ink:#17261f; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; font-family:'Be Vietnam Pro',system-ui,sans-serif; color:var(--ink); background:#fbfcf8; }
+header { background:var(--green); color:#fff; padding:28px 20px; text-align:center; border-bottom:8px solid var(--yolk); }
+h1 { margin:0; font-size:2.6rem; font-weight:800; }
+header p { margin:4px 0 0; }
+main { max-width:640px; margin:auto; padding:16px 16px 190px; }
+article { display:flex; align-items:center; gap:12px; padding:14px 0; border-bottom:2px dotted #9db5ab; }
+article img, .ph { width:72px; height:72px; flex:none; object-fit:cover; border-radius:50%; }
+.ph { background:radial-gradient(circle,var(--yolk) 38%,#fff 40%); border:1px solid #dde5e0; }
+.info { flex:1; min-width:0; }
+h3 { margin:0; font-size:1.05rem; }
+.info span { color:var(--chili); font-weight:800; }
+.qty { display:flex; align-items:center; gap:10px; }
+input, button { font:inherit; padding:10px 14px; border-radius:8px; border:1px solid #9db5ab; }
+button { background:var(--green); color:#fff; border:0; font-weight:600; cursor:pointer; }
+button:disabled { opacity:.5; }
+:focus-visible { outline:3px solid var(--yolk); }
+form { display:grid; gap:8px; }
+input { width:100%; }
+input[type=checkbox] { width:auto; }
+footer { position:fixed; bottom:0; left:0; right:0; display:grid; gap:8px; padding:12px; background:#fff; border-top:4px solid var(--yolk); }
+footer > * { max-width:640px; width:100%; margin:auto; }
+.order { border-bottom:2px dotted #9db5ab; padding:10px 0; }
+.order p { margin:4px 0; }
+#qr { margin:16px 0; padding:16px; background:#fff; width:fit-content; }
+#link { word-break:break-all; }

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bếp Sáng | Quản lý</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><h1>Quản lý quán</h1></header>
+<main>
+<form id="login"><input id="pw" type="password" placeholder="Mật khẩu quản lý" required><button>Đăng nhập</button></form>
+<div id="panel" hidden>
+  <h2>Thêm hoặc sửa món</h2>
+  <form id="f">
+    <input id="name" placeholder="Tên món" required>
+    <input id="price" type="number" min="0" step="1" placeholder="Giá (đồng)" required>
+    <input id="file" type="file" accept="image/*">
+    <label><input id="sold" type="checkbox"> Tạm hết món</label>
+    <button>Lưu món</button> <button type="reset">Huỷ</button>
+  </form>
+  <div id="list"></div>
+  <h2>Đơn hàng mới nhất</h2>
+  <button id="reload" type="button">Tải lại</button>
+  <div id="orders"></div>
+  <h2>Mã QR mở thực đơn</h2>
+  <input id="ban" placeholder="Số bàn (bỏ trống nếu dùng chung)">
+  <div id="qr"></div>
+  <p id="link"></p>
+  <button id="dl" type="button">Tải ảnh QR</button>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="/common.js"></script>
+<script>
+let pw = '', editing = {};
+const auth = (url, o = {}) => api(url, { ...o, headers: { 'x-admin-password': pw } });
+const fail = e => alert(e.message);
+
+function edit(m) {
+  $('#f').reset();
+  editing = m;
+  $('#name').value = m.name; $('#price').value = m.price; $('#sold').checked = m.soldOut;
+  $('#f').scrollIntoView();
+}
+
+async function load() {
+  const [menu, orders] = await Promise.all([api('/api/menu'), auth('/api/order')]);
+  $('#list').replaceChildren(...menu.map(m => el('article', {}, thumb(m),
+    el('div', { className: 'info' }, el('h3', { textContent: m.name }),
+      el('span', { textContent: vnd(m.price) + (m.soldOut ? ' (tạm hết)' : '') })),
+    btn('Sửa', () => edit(m)),
+    btn('Xoá', () => confirm(`Xoá món ${m.name}?`) && auth('/api/menu?id=' + m.id, { method: 'DELETE' }).then(load).catch(fail)))));
+  $('#orders').replaceChildren(...orders.map(o => el('section', { className: 'order' },
+    el('b', { textContent: `${o.table}: ${vnd(o.total)}` }),
+    el('p', { textContent: o.lines.map(l => `${l.qty} × ${l.name}`).join(', ') }),
+    el('small', { textContent: new Date(o.time).toLocaleString('vi-VN') + (o.note ? '. Ghi chú: ' + o.note : '') }))));
+}
+
+// Thu nhỏ ảnh trên điện thoại trước khi lưu
+async function shrink(file) {
+  const b = await createImageBitmap(file), k = Math.min(1, 400 / Math.max(b.width, b.height));
+  const c = el('canvas', { width: b.width * k, height: b.height * k });
+  c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.7);
+}
+
+function drawQR() {
+  const t = $('#ban').value.trim();
+  const url = location.origin + (t ? '/?ban=' + encodeURIComponent(t) : '/');
+  $('#qr').replaceChildren();
+  new QRCode($('#qr'), { text: url, width: 240, height: 240 });
+  $('#link').textContent = url;
+}
+
+$('#login').onsubmit = async e => {
+  e.preventDefault();
+  pw = $('#pw').value;
+  try { await load(); $('#login').hidden = true; $('#panel').hidden = false; drawQR(); }
+  catch (err) { fail(err); }
+};
+$('#f').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const file = $('#file').files[0];
+    const img = file ? await shrink(file) : editing.img;
+    await auth('/api/menu', { method: 'POST', body: { id: editing.id, img, name: $('#name').value, price: Number($('#price').value), soldOut: $('#sold').checked } });
+    $('#f').reset();
+    await load();
+  } catch (err) { fail(err); }
+};
+$('#f').onreset = () => { editing = {}; };
+$('#reload').onclick = () => load().catch(fail);
+$('#ban').oninput = drawQR;
+$('#dl').onclick = () => {
+  const c = el('canvas', { width: 280, height: 280 }), x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 280, 280);
+  x.drawImage($('#qr canvas'), 20, 20);
+  el('a', { href: c.toDataURL(), download: 'qr-menu.png' }).click();
+};
+</script>
+</body></html>
