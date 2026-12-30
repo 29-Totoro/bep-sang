@@ -1,1 +1,1 @@
-{ "name": "bep-sang", "private": true, "type": "module" }
+{ "name": "bep-sang", "private": true, "type": "module", "dependencies": { "redis": "4.7.0" } }
